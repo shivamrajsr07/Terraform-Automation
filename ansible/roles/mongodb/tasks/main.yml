@@ -1,0 +1,48 @@
+---
+- name: Download the MongoDB public signing key
+  ansible.builtin.get_url:
+    url: "https://pgp.mongodb.com/server-{{ mongodb_version }}.asc"
+    dest: "/usr/share/keyrings/mongodb-server-{{ mongodb_version }}.asc"
+    mode: "0644"
+
+- name: Install Python support for Debian repository files
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add the MongoDB repository for Debian 12
+  ansible.builtin.deb822_repository:
+    name: mongodb-org
+    types: [deb]
+    uris: https://repo.mongodb.org/apt/debian
+    suites: "bookworm/mongodb-org/{{ mongodb_version }}"
+    components: [main]
+    signed_by: "/usr/share/keyrings/mongodb-server-{{ mongodb_version }}.asc"
+    state: present
+
+- name: Install MongoDB
+  ansible.builtin.apt:
+    name: "{{ mongodb_package }}"
+    state: present
+    update_cache: true
+
+- name: Start MongoDB and enable it at boot
+  ansible.builtin.service:
+    name: "{{ mongodb_service }}"
+    state: started
+    enabled: true
+
+- name: Verify MongoDB responds to a ping
+  ansible.builtin.command:
+    argv:
+      - mongosh
+      - --quiet
+      - --eval
+      - "quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)"
+  register: mongodb_ping
+  changed_when: false
+  retries: 10
+  delay: 3
+  until: mongodb_ping.rc == 0

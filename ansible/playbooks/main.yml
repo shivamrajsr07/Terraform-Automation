@@ -1,0 +1,16 @@
+---
+- name: Configure web servers
+  hosts: nginx
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - nginx
+
+- name: Configure database servers
+  hosts: mongodb
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - mongodb

@@ -1,0 +1,47 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: "{{ nginx_package }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start Nginx and enable it at boot
+  ansible.builtin.service:
+    name: "{{ nginx_service }}"
+    state: started
+    enabled: true
+
+- name: Create the homepage
+  ansible.builtin.copy:
+    content: "Welcome to the Terraform and Ansible lab\n"
+    dest: "{{ nginx_document_root }}/index.html"
+    mode: "0644"
+
+- name: Create the health check file
+  ansible.builtin.copy:
+    content: "healthy\n"
+    dest: "{{ nginx_document_root }}/health"
+    mode: "0644"
+
+- name: Deploy the Nginx site configuration
+  ansible.builtin.template:
+    src: default.conf.j2
+    dest: /etc/nginx/sites-available/default
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Validate the Nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Run the pending reload before checking the website
+  ansible.builtin.meta: flush_handlers
+
+- name: Check the homepage and health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ nginx_port }}{{ item }}"
+    status_code: 200
+  loop:
+    - /
+    - /health
