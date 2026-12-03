@@ -15,3 +15,4 @@ vms = [
     zone         = "asia-south1-a"
   }
 ]
+ansible_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINqr3ONOZb/XtzB8KJ1AgjqP6yjoOMizNyNnB8q3AsfN atlantis-controller"
