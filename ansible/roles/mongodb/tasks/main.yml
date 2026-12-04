@@ -28,16 +28,31 @@
     state: present
     update_cache: true
 
+- name: Deploy MongoDB configuration
+  ansible.builtin.template:
+    src: mongod.conf.j2
+    dest: /etc/mongod.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/bin/mongod --config %s --outputConfig
+  notify: Restart MongoDB
+
 - name: Start MongoDB and enable it at boot
   ansible.builtin.service:
     name: "{{ mongodb_service }}"
     state: started
     enabled: true
 
+- name: Apply pending configuration before checking MongoDB
+  ansible.builtin.meta: flush_handlers
+
 - name: Verify MongoDB responds to a ping
   ansible.builtin.command:
     argv:
       - mongosh
+      - --port
+      - "{{ mongodb_port | string }}"
       - --quiet
       - --eval
       - "quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)"
