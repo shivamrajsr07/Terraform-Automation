@@ -1,16 +1,20 @@
 ---
-- name: Configure web servers
+- name: Configure Nginx VM
   hosts: nginx
   become: true
   serial: 1
   any_errors_fatal: true
+  tags:
+    - nginx
   roles:
     - nginx
 
-- name: Configure database servers
+- name: Configure MongoDB VM
   hosts: mongodb
   become: true
   serial: 1
   any_errors_fatal: true
+  tags:
+    - mongodb
   roles:
     - mongodb
