@@ -4,8 +4,6 @@
   become: true
   serial: 1
   any_errors_fatal: true
-  tags:
-    - nginx
   roles:
     - nginx
 
@@ -14,7 +12,5 @@
   become: true
   serial: 1
   any_errors_fatal: true
-  tags:
-    - mongodb
   roles:
     - mongodb
