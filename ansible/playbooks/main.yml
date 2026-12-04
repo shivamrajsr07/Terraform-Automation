@@ -1,0 +1,16 @@
+---
+- name: Configure Nginx VM
+  hosts: nginx
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - nginx
+
+- name: Configure MongoDB VM
+  hosts: mongodb
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - mongodb

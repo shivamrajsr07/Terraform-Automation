@@ -1,0 +1,5 @@
+---
+mongodb_version: "8.0"
+mongodb_package: mongodb-org
+mongodb_service: mongod
+mongodb_port: 27017

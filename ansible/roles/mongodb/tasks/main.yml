@@ -1,0 +1,71 @@
+---
+- name: Download the MongoDB public signing key
+  tags: [mongodb_download_key]
+  ansible.builtin.get_url:
+    url: "https://pgp.mongodb.com/server-{{ mongodb_version }}.asc"
+    dest: "/usr/share/keyrings/mongodb-server-{{ mongodb_version }}.asc"
+    mode: "0644"
+
+- name: Install Python support for Debian repository files
+  tags: [mongodb_install_repo_dependency]
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add the MongoDB repository for Debian 12
+  tags: [mongodb_add_repository]
+  ansible.builtin.deb822_repository:
+    name: mongodb-org
+    types: [deb]
+    uris: https://repo.mongodb.org/apt/debian
+    suites: "bookworm/mongodb-org/{{ mongodb_version }}"
+    components: [main]
+    signed_by: "/usr/share/keyrings/mongodb-server-{{ mongodb_version }}.asc"
+    state: present
+
+- name: Install MongoDB
+  tags: [mongodb_install_package]
+  ansible.builtin.apt:
+    name: "{{ mongodb_package }}"
+    state: present
+    update_cache: true
+
+- name: Deploy MongoDB configuration
+  tags: [mongodb_deploy_config]
+  ansible.builtin.template:
+    src: mongod.conf.j2
+    dest: /etc/mongod.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/bin/mongod --config %s --outputConfig
+  notify: Restart MongoDB
+
+- name: Start MongoDB and enable it at boot
+  tags: [mongodb_start_service]
+  ansible.builtin.service:
+    name: "{{ mongodb_service }}"
+    state: started
+    enabled: true
+
+- name: Apply pending configuration before checking MongoDB
+  tags: [mongodb_flush_handlers]
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify MongoDB responds to a ping
+  tags: [mongodb_check]
+  ansible.builtin.command:
+    argv:
+      - mongosh
+      - --port
+      - "{{ mongodb_port | string }}"
+      - --quiet
+      - --eval
+      - "quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)"
+  register: mongodb_ping
+  changed_when: false
+  retries: 10
+  delay: 3
+  until: mongodb_ping.rc == 0
