@@ -1,13 +1,13 @@
 ---
 - name: Download the MongoDB public signing key
-  tags: [mongodb_install]
+  tags: [mongodb_download_key]
   ansible.builtin.get_url:
     url: "https://pgp.mongodb.com/server-{{ mongodb_version }}.asc"
     dest: "/usr/share/keyrings/mongodb-server-{{ mongodb_version }}.asc"
     mode: "0644"
 
 - name: Install Python support for Debian repository files
-  tags: [mongodb_install]
+  tags: [mongodb_install_repo_dependency]
   ansible.builtin.apt:
     name: python3-debian
     state: present
@@ -15,7 +15,7 @@
     cache_valid_time: 3600
 
 - name: Add the MongoDB repository for Debian 12
-  tags: [mongodb_install]
+  tags: [mongodb_add_repository]
   ansible.builtin.deb822_repository:
     name: mongodb-org
     types: [deb]
@@ -26,14 +26,14 @@
     state: present
 
 - name: Install MongoDB
-  tags: [mongodb_install]
+  tags: [mongodb_install_package]
   ansible.builtin.apt:
     name: "{{ mongodb_package }}"
     state: present
     update_cache: true
 
 - name: Deploy MongoDB configuration
-  tags: [mongodb_config]
+  tags: [mongodb_deploy_config]
   ansible.builtin.template:
     src: mongod.conf.j2
     dest: /etc/mongod.conf
@@ -44,14 +44,14 @@
   notify: Restart MongoDB
 
 - name: Start MongoDB and enable it at boot
-  tags: [mongodb_service]
+  tags: [mongodb_start_service]
   ansible.builtin.service:
     name: "{{ mongodb_service }}"
     state: started
     enabled: true
 
 - name: Apply pending configuration before checking MongoDB
-  tags: [mongodb_config]
+  tags: [mongodb_flush_handlers]
   ansible.builtin.meta: flush_handlers
 
 - name: Verify MongoDB responds to a ping
